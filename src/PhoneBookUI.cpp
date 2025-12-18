@@ -1,4 +1,4 @@
-#include "../include/PhoneBookUI.h"
+#include "PhoneBookUI.h"
 #include <iostream>
 #include <limits>
 
@@ -6,25 +6,25 @@ using namespace std;
 
 void PhoneBookUI::showMainMenu() {
 
-    showTitle("СИСТЕМА УПРАВЛЕНИЯ ТЕЛЕФОННОЙ КНИГОЙ");
+    showTitle("РЎРРЎРўР•РњРђ РЈРџР РђР’Р›Р•РќРРЇ РўР•Р›Р•Р¤РћРќРќРћР™ РљРќРР“РћР™");
     
-    cout << "1. Добавить новый контакт" << endl;
-    cout << "2. Просмотреть все контакты" << endl;
-    cout << "3. Поиск контактов" << endl;
-    cout << "4. Сортировка контактов" << endl;
-    cout << "5. Редактировать контакт" << endl;
-    cout << "6. Удалить контакт" << endl;
-    cout << "7. Выход из программы" << endl;
+    cout << "1. Р”РѕР±Р°РІРёС‚СЊ РЅРѕРІС‹Р№ РєРѕРЅС‚Р°РєС‚" << endl;
+    cout << "2. РџСЂРѕСЃРјРѕС‚СЂРµС‚СЊ РІСЃРµ РєРѕРЅС‚Р°РєС‚С‹" << endl;
+    cout << "3. РџРѕРёСЃРє РєРѕРЅС‚Р°РєС‚РѕРІ" << endl;
+    cout << "4. РЎРѕСЂС‚РёСЂРѕРІРєР° РєРѕРЅС‚Р°РєС‚РѕРІ" << endl;
+    cout << "5. Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РєРѕРЅС‚Р°РєС‚" << endl;
+    cout << "6. РЈРґР°Р»РёС‚СЊ РєРѕРЅС‚Р°РєС‚" << endl;
+    cout << "7. Р’С‹С…РѕРґ РёР· РїСЂРѕРіСЂР°РјРјС‹" << endl;
     cout << "---------------------------------" << endl;
 }
 
 void PhoneBookUI::displayContactList(const vector<PhoneBookEntry>& contacts) {
     if (contacts.empty()) {
-        cout << "В телефонной книге нет контактов." << endl;
+        cout << "Р’ С‚РµР»РµС„РѕРЅРЅРѕР№ РєРЅРёРіРµ РЅРµС‚ РєРѕРЅС‚Р°РєС‚РѕРІ." << endl;
         return;
     }
     
-    cout << "> Контакты телефонной книги (" << contacts.size() << ")" << endl;
+    cout << "> РљРѕРЅС‚Р°РєС‚С‹ С‚РµР»РµС„РѕРЅРЅРѕР№ РєРЅРёРіРё (" << contacts.size() << ")" << endl;
     for (size_t i = 0; i < contacts.size(); ++i) {
         displayContactDetails(contacts[i], i);
     }
@@ -42,10 +42,10 @@ void PhoneBookUI::displayContactDetails(const PhoneBookEntry& contact, int index
     cout << endl;
     
     if (!contact.getHomeAddress().empty()) {
-        cout << "Адрес: " << contact.getHomeAddress() << endl;
+        cout << "РђРґСЂРµСЃ: " << contact.getHomeAddress() << endl;
     }
     if (!contact.getBirthDate().empty()) {
-        cout << "Дата рождения: " << contact.getBirthDate() << endl;
+        cout << "Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ: " << contact.getBirthDate() << endl;
     }
     if (!contact.getEmailAddress().empty()) {
         cout << "Email: " << contact.getEmailAddress() << endl;
@@ -53,7 +53,7 @@ void PhoneBookUI::displayContactDetails(const PhoneBookEntry& contact, int index
     
     const auto& phones = contact.getPhoneNumbers();
     if (!phones.empty()) {
-        cout << "Телефоны: ";
+        cout << "РўРµР»РµС„РѕРЅС‹: ";
         for (size_t i = 0; i < phones.size(); ++i) {
             cout << phones[i];
             if (i < phones.size() - 1) cout << ", ";
@@ -63,7 +63,7 @@ void PhoneBookUI::displayContactDetails(const PhoneBookEntry& contact, int index
     cout << "------------------------------" << endl;
 }
 
-// Получение строкового ввода от пользователя
+// РџРѕР»СѓС‡РµРЅРёРµ СЃС‚СЂРѕРєРѕРІРѕРіРѕ РІРІРѕРґР° РѕС‚ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
 string PhoneBookUI::getInput(const string& prompt) {
     string input;
     cout << prompt;
@@ -71,7 +71,7 @@ string PhoneBookUI::getInput(const string& prompt) {
     return input;
 }
 
-// Получение числового ввода от пользователя с проверкой
+// РџРѕР»СѓС‡РµРЅРёРµ С‡РёСЃР»РѕРІРѕРіРѕ РІРІРѕРґР° РѕС‚ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃ РїСЂРѕРІРµСЂРєРѕР№
 int PhoneBookUI::getNumericInput(const string& prompt) {
     int value;
     while (true) {
@@ -81,7 +81,7 @@ int PhoneBookUI::getNumericInput(const string& prompt) {
         if (cin.fail()) {
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            cout << "Неверный ввод. Пожалуйста, введите число." << endl;
+            cout << "РќРµРІРµСЂРЅС‹Р№ РІРІРѕРґ. РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РІРІРµРґРёС‚Рµ С‡РёСЃР»Рѕ." << endl;
         } else {
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
             break;
@@ -90,100 +90,100 @@ int PhoneBookUI::getNumericInput(const string& prompt) {
     return value;
 }
 
-// Получение данных контакта от пользователя
+// РџРѕР»СѓС‡РµРЅРёРµ РґР°РЅРЅС‹С… РєРѕРЅС‚Р°РєС‚Р° РѕС‚ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
 PhoneBookEntry PhoneBookUI::getContactFromUser() {
     PhoneBookEntry contact;
     
-    cout << "> Ввод информации о контакте" << endl;
+    cout << "> Р’РІРѕРґ РёРЅС„РѕСЂРјР°С†РёРё Рѕ РєРѕРЅС‚Р°РєС‚Рµ" << endl;
     
-    // Ввод имени с валидацией
+    // Р’РІРѕРґ РёРјРµРЅРё СЃ РІР°Р»РёРґР°С†РёРµР№
     while (true) {
         try {
-            string firstName = getInput("Имя*: ");
+            string firstName = getInput("РРјСЏ*: ");
             contact.setFirstName(firstName);
             break;
         } catch (const invalid_argument& e) {
-            cout << "Ошибка: " << e.what() << endl;
-            cout << "Пожалуйста, попробуйте снова." << endl;
+            cout << "РћС€РёР±РєР°: " << e.what() << endl;
+            cout << "РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°." << endl;
         }
     }
     
-    // Ввод фамилии с валидацией
+    // Р’РІРѕРґ С„Р°РјРёР»РёРё СЃ РІР°Р»РёРґР°С†РёРµР№
     while (true) {
         try {
-            string lastName = getInput("Фамилия*: ");
+            string lastName = getInput("Р¤Р°РјРёР»РёСЏ*: ");
             contact.setLastName(lastName);
             break;
         } catch (const invalid_argument& e) {
-            cout << "Ошибка: " << e.what() << endl;
-            cout << "Пожалуйста, попробуйте снова." << endl;
+            cout << "РћС€РёР±РєР°: " << e.what() << endl;
+            cout << "РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°." << endl;
         }
     }
     
-    // Ввод отчества (опционально)
+    // Р’РІРѕРґ РѕС‚С‡РµСЃС‚РІР° (РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ)
     while (true) {
-        string middleName = getInput("Отчество: ");
+        string middleName = getInput("РћС‚С‡РµСЃС‚РІРѕ: ");
         if (middleName.empty()) {
-            cout << "Отчество пропущено." << endl;
+            cout << "РћС‚С‡РµСЃС‚РІРѕ РїСЂРѕРїСѓС‰РµРЅРѕ." << endl;
             break;
         }
         try {
             contact.setMiddleName(middleName);
             break;
         } catch (const invalid_argument& e) {
-            cout << "Ошибка: " << e.what() << endl;
-            cout << "Пожалуйста, попробуйте снова или нажмите Enter для пропуска." << endl;
+            cout << "РћС€РёР±РєР°: " << e.what() << endl;
+            cout << "РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР° РёР»Рё РЅР°Р¶РјРёС‚Рµ Enter РґР»СЏ РїСЂРѕРїСѓСЃРєР°." << endl;
         }
     }
 
-    // Ввод адреса (без валидации)
-    string address = getInput("Домашний адрес: ");
+    // Р’РІРѕРґ Р°РґСЂРµСЃР° (Р±РµР· РІР°Р»РёРґР°С†РёРё)
+    string address = getInput("Р”РѕРјР°С€РЅРёР№ Р°РґСЂРµСЃ: ");
     contact.setHomeAddress(address);
 
-    // Ввод даты рождения (опционально)
+    // Р’РІРѕРґ РґР°С‚С‹ СЂРѕР¶РґРµРЅРёСЏ (РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ)
     while (true) {
-        string birthDate = getInput("Дата рождения (ГГГГ-ММ-ДД): ");
+        string birthDate = getInput("Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ (Р“Р“Р“Р“-РњРњ-Р”Р”): ");
         if (birthDate.empty()) {
-            cout << "Дата рождения пропущена." << endl;
+            cout << "Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ РїСЂРѕРїСѓС‰РµРЅР°." << endl;
             break;
         }
         try {
             contact.setBirthDate(birthDate);
             break;
         } catch (const invalid_argument& e) {
-            cout << "Ошибка: " << e.what() << endl;
-            cout << "Пожалуйста, попробуйте снова или нажмите Enter для пропуска." << endl;
+            cout << "РћС€РёР±РєР°: " << e.what() << endl;
+            cout << "РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР° РёР»Рё РЅР°Р¶РјРёС‚Рµ Enter РґР»СЏ РїСЂРѕРїСѓСЃРєР°." << endl;
         }
     }
 
-    // Ввод email (опционально)
+    // Р’РІРѕРґ email (РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ)
     while (true) {
-        string email = getInput("Email адрес: ");
+        string email = getInput("Email Р°РґСЂРµСЃ: ");
         if (email.empty()) {
-            cout << "Email пропущен." << endl;
+            cout << "Email РїСЂРѕРїСѓС‰РµРЅ." << endl;
             break;
         }
         try {
             contact.setEmailAddress(email);
             break;
         } catch (const invalid_argument& e) {
-            cout << "Ошибка: " << e.what() << endl;
-            cout << "Пожалуйста, попробуйте снова или нажмите Enter для пропуска." << endl;
+            cout << "РћС€РёР±РєР°: " << e.what() << endl;
+            cout << "РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР° РёР»Рё РЅР°Р¶РјРёС‚Рµ Enter РґР»СЏ РїСЂРѕРїСѓСЃРєР°." << endl;
         }
     }
 
-    // Ввод номеров телефонов (можно несколько)
-    cout << "Введите номера телефонов (пустая строка для завершения):" << endl;
+    // Р’РІРѕРґ РЅРѕРјРµСЂРѕРІ С‚РµР»РµС„РѕРЅРѕРІ (РјРѕР¶РЅРѕ РЅРµСЃРєРѕР»СЊРєРѕ)
+    cout << "Р’РІРµРґРёС‚Рµ РЅРѕРјРµСЂР° С‚РµР»РµС„РѕРЅРѕРІ (РїСѓСЃС‚Р°СЏ СЃС‚СЂРѕРєР° РґР»СЏ Р·Р°РІРµСЂС€РµРЅРёСЏ):" << endl;
     while (true) {
-        string phone = getInput("Телефон: ");
+        string phone = getInput("РўРµР»РµС„РѕРЅ: ");
         if (phone.empty()) break;
         
         try {
             contact.addPhoneNumber(phone);
-            cout << "Номер телефона успешно добавлен!" << endl;
+            cout << "РќРѕРјРµСЂ С‚РµР»РµС„РѕРЅР° СѓСЃРїРµС€РЅРѕ РґРѕР±Р°РІР»РµРЅ!" << endl;
         } catch (const invalid_argument& e) {
-            cout << "Ошибка: " << e.what() << endl;
-            cout << "Пожалуйста, попробуйте снова." << endl;
+            cout << "РћС€РёР±РєР°: " << e.what() << endl;
+            cout << "РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°." << endl;
         }
     }
     

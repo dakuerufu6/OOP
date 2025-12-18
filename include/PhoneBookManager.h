@@ -7,46 +7,45 @@
 
 enum class SortCriteria {
     BY_FIRST_NAME,
-    BY_LAST_NAME, 
+    BY_LAST_NAME,
     BY_EMAIL,
     BY_BIRTH_DATE
 };
 
 class PhoneBookManager {
-private:
-    std::vector<PhoneBookEntry> contacts;
-    std::string dataFile;
-    
 public:
-    PhoneBookManager(const std::string& file = "phonebook.dat");
-    
-    // Core operations
+    explicit PhoneBookManager(const std::string& file = "data/phonebook.txt");
+
+    // CRUD
     bool addContact(const PhoneBookEntry& entry);
     bool deleteContact(int index);
     bool updateContact(int index, const PhoneBookEntry& entry);
-    
-    // Search and retrieval
+
+    // Search / sort
     std::vector<PhoneBookEntry> searchContacts(const std::string& query) const;
-    
-    // Sorting
     void sortContacts(SortCriteria criteria);
 
-    // File operations
+    // File I/O
     bool loadFromFile();
     bool saveToFile() const;
-    
-    // Access methods
+
+    // Access
     std::vector<PhoneBookEntry> getAllContacts() const;
     int getContactCount() const;
-    
-    // Debug utility
+
+    // Debug
     void displayAll() const;
 
 private:
-    // Helper methods
+    std::vector<PhoneBookEntry> contacts;
+    std::string dataFile;
+
     bool contactExists(const PhoneBookEntry& entry) const;
     int findContactIndex(const PhoneBookEntry& entry) const;
     static bool compareStrings(const std::string& a, const std::string& b);
+
+    static std::string trim(const std::string& s);
+    static std::string toLower(const std::string& s);
 };
 
 #endif
