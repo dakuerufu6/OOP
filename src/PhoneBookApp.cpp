@@ -1,4 +1,4 @@
-#include "../include/PhoneBookApp.h"
+#include "PhoneBookApp.h"
 #include <iostream>
 
 using namespace std;
@@ -7,12 +7,12 @@ PhoneBookApp::PhoneBookApp(const string& filename)
     : manager(filename), isRunning(true) {
 }
 
-// Главный цикл приложения
+// Р“Р»Р°РІРЅС‹Р№ С†РёРєР» РїСЂРёР»РѕР¶РµРЅРёСЏ
 void PhoneBookApp::run() {
     while (isRunning) {
         PhoneBookUI::showMainMenu();
         
-        int choice = PhoneBookUI::getNumericInput("Выберите опцию: ");
+        int choice = PhoneBookUI::getNumericInput("Р’С‹Р±РµСЂРёС‚Рµ РѕРїС†РёСЋ: ");
         
         switch (choice) {
             case 1:
@@ -35,54 +35,54 @@ void PhoneBookApp::run() {
                 break;
             case 7:
                 isRunning = false;
-                cout << "Завершение работы приложения." << endl;
+                cout << "Р—Р°РІРµСЂС€РµРЅРёРµ СЂР°Р±РѕС‚С‹ РїСЂРёР»РѕР¶РµРЅРёСЏ." << endl;
                 break;
             default:
-                cout << "Неверная опция. Пожалуйста, попробуйте снова." << endl;
+                cout << "РќРµРІРµСЂРЅР°СЏ РѕРїС†РёСЏ. РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°." << endl;
                 break;
         }
     }
 }
 
-// Обработка добавления нового контакта
+// РћР±СЂР°Р±РѕС‚РєР° РґРѕР±Р°РІР»РµРЅРёСЏ РЅРѕРІРѕРіРѕ РєРѕРЅС‚Р°РєС‚Р°
 void PhoneBookApp::handleAddContact() {
-    PhoneBookUI::showTitle("ДОБАВЛЕНИЕ НОВОГО КОНТАКТА");
+    PhoneBookUI::showTitle("Р”РћР‘РђР’Р›Р•РќРР• РќРћР’РћР“Рћ РљРћРќРўРђРљРўРђ");
     
     PhoneBookEntry contact = PhoneBookUI::getContactFromUser();
     
     if (manager.addContact(contact)) {
     } else {
-        cout << "Не удалось добавить контакт." << endl;
+        cout << "РќРµ СѓРґР°Р»РѕСЃСЊ РґРѕР±Р°РІРёС‚СЊ РєРѕРЅС‚Р°РєС‚." << endl;
     }
 }
 
-// Обработка просмотра всех контактов
+// РћР±СЂР°Р±РѕС‚РєР° РїСЂРѕСЃРјРѕС‚СЂР° РІСЃРµС… РєРѕРЅС‚Р°РєС‚РѕРІ
 void PhoneBookApp::handleViewContacts() {
-    PhoneBookUI::showTitle("ВСЕ КОНТАКТЫ");
+    PhoneBookUI::showTitle("Р’РЎР• РљРћРќРўРђРљРўР«");
     
     auto contacts = manager.getAllContacts();
     PhoneBookUI::displayContactList(contacts);
     cout << endl;
 }
 
-// Обработка поиска контактов
+// РћР±СЂР°Р±РѕС‚РєР° РїРѕРёСЃРєР° РєРѕРЅС‚Р°РєС‚РѕРІ
 void PhoneBookApp::handleSearchContacts() {
-    PhoneBookUI::showTitle("ПОИСК КОНТАКТОВ");
+    PhoneBookUI::showTitle("РџРћРРЎРљ РљРћРќРўРђРљРўРћР’");
     
-    string query = PhoneBookUI::getInput("Введите запрос для поиска: ");
+    string query = PhoneBookUI::getInput("Р’РІРµРґРёС‚Рµ Р·Р°РїСЂРѕСЃ РґР»СЏ РїРѕРёСЃРєР°: ");
     auto results = manager.searchContacts(query);
     
-    cout << "Найдено контактов: " << results.size() << endl;
+    cout << "РќР°Р№РґРµРЅРѕ РєРѕРЅС‚Р°РєС‚РѕРІ: " << results.size() << endl;
     PhoneBookUI::displayContactList(results);
     cout << endl;
 }
 
-// Обработка сортировки контактов
+// РћР±СЂР°Р±РѕС‚РєР° СЃРѕСЂС‚РёСЂРѕРІРєРё РєРѕРЅС‚Р°РєС‚РѕРІ
 void PhoneBookApp::handleSortContacts() {
-    PhoneBookUI::showTitle("СОРТИРОВКА КОНТАКТОВ");
+    PhoneBookUI::showTitle("РЎРћР РўРР РћР’РљРђ РљРћРќРўРђРљРўРћР’");
     
     showSortMenu();
-    int choice = PhoneBookUI::getNumericInput("Выберите критерий сортировки: ");
+    int choice = PhoneBookUI::getNumericInput("Р’С‹Р±РµСЂРёС‚Рµ РєСЂРёС‚РµСЂРёР№ СЃРѕСЂС‚РёСЂРѕРІРєРё: ");
     
     SortCriteria criteria;
     switch (choice) {
@@ -91,22 +91,22 @@ void PhoneBookApp::handleSortContacts() {
         case 3: criteria = SortCriteria::BY_EMAIL; break;
         case 4: criteria = SortCriteria::BY_BIRTH_DATE; break;
         default:
-            cout << "Неверный выбор." << endl;
+            cout << "РќРµРІРµСЂРЅС‹Р№ РІС‹Р±РѕСЂ." << endl;
             return;
     }
     
     manager.sortContacts(criteria);
-    cout << "Контакты успешно отсортированы!" << endl;
+    cout << "РљРѕРЅС‚Р°РєС‚С‹ СѓСЃРїРµС€РЅРѕ РѕС‚СЃРѕСЂС‚РёСЂРѕРІР°РЅС‹!" << endl;
     cout << endl;
 }
 
-// Обработка редактирования контакта
+// РћР±СЂР°Р±РѕС‚РєР° СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёСЏ РєРѕРЅС‚Р°РєС‚Р°
 void PhoneBookApp::handleEditContact() {
-    PhoneBookUI::showTitle("РЕДАКТИРОВАНИЕ КОНТАКТА");
+    PhoneBookUI::showTitle("Р Р•Р”РђРљРўРР РћР’РђРќРР• РљРћРќРўРђРљРўРђ");
     
     auto contacts = manager.getAllContacts();
     if (contacts.empty()) {
-        cout << "Нет контактов для редактирования." << endl;
+        cout << "РќРµС‚ РєРѕРЅС‚Р°РєС‚РѕРІ РґР»СЏ СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёСЏ." << endl;
         return;
     }
     
@@ -114,27 +114,27 @@ void PhoneBookApp::handleEditContact() {
     int index = selectContact(contacts);
     
     if (index >= 0) {
-        cout << "Редактирование контакта:" << endl;
+        cout << "Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ РєРѕРЅС‚Р°РєС‚Р°:" << endl;
         PhoneBookUI::displayContactDetails(contacts[index], index);
         
         PhoneBookEntry updatedContact = PhoneBookUI::getContactFromUser();
         
         if (manager.updateContact(index, updatedContact)) {
-            cout << "Контакт успешно обновлен!" << endl;
+            cout << "РљРѕРЅС‚Р°РєС‚ СѓСЃРїРµС€РЅРѕ РѕР±РЅРѕРІР»РµРЅ!" << endl;
         } else {
-            cout << "Не удалось обновить контакт." << endl;
+            cout << "РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ РєРѕРЅС‚Р°РєС‚." << endl;
         }
     }
     cout << endl;
 }
 
-// Обработка удаления контакта
+// РћР±СЂР°Р±РѕС‚РєР° СѓРґР°Р»РµРЅРёСЏ РєРѕРЅС‚Р°РєС‚Р°
 void PhoneBookApp::handleDeleteContact() {
-    PhoneBookUI::showTitle("УДАЛЕНИЕ КОНТАКТА");
+    PhoneBookUI::showTitle("РЈР”РђР›Р•РќРР• РљРћРќРўРђРљРўРђ");
     
     auto contacts = manager.getAllContacts();
     if (contacts.empty()) {
-        cout << "Нет контактов для удаления." << endl;
+        cout << "РќРµС‚ РєРѕРЅС‚Р°РєС‚РѕРІ РґР»СЏ СѓРґР°Р»РµРЅРёСЏ." << endl;
         return;
     }
     
@@ -142,38 +142,38 @@ void PhoneBookApp::handleDeleteContact() {
     int index = selectContact(contacts);
     
     if (index >= 0) {
-        cout << "Вы уверены, что хотите удалить этот контакт? (y/n): ";
+        cout << "Р’С‹ СѓРІРµСЂРµРЅС‹, С‡С‚Рѕ С…РѕС‚РёС‚Рµ СѓРґР°Р»РёС‚СЊ СЌС‚РѕС‚ РєРѕРЅС‚Р°РєС‚? (y/n): ";
         string confirmation;
         getline(cin, confirmation);
         
         if (confirmation == "y" || confirmation == "Y") {
             if (manager.deleteContact(index)) {
-                cout << "Контакт успешно удален!" << endl;
+                cout << "РљРѕРЅС‚Р°РєС‚ СѓСЃРїРµС€РЅРѕ СѓРґР°Р»РµРЅ!" << endl;
             } else {
-                cout << "Не удалось удалить контакт." << endl;
+                cout << "РќРµ СѓРґР°Р»РѕСЃСЊ СѓРґР°Р»РёС‚СЊ РєРѕРЅС‚Р°РєС‚." << endl;
             }
         } else {
-            cout << "Удаление отменено." << endl;
+            cout << "РЈРґР°Р»РµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ." << endl;
         }
     }
     cout << endl;
 }
 
-// Меню сортировки
+// РњРµРЅСЋ СЃРѕСЂС‚РёСЂРѕРІРєРё
 void PhoneBookApp::showSortMenu() {
-    cout << "Сортировать по:" << endl;
-    cout << "1. Имени" << endl;
-    cout << "2. Фамилии" << endl;
+    cout << "РЎРѕСЂС‚РёСЂРѕРІР°С‚СЊ РїРѕ:" << endl;
+    cout << "1. РРјРµРЅРё" << endl;
+    cout << "2. Р¤Р°РјРёР»РёРё" << endl;
     cout << "3. Email" << endl;
-    cout << "4. Дате рождения" << endl;
+    cout << "4. Р”Р°С‚Рµ СЂРѕР¶РґРµРЅРёСЏ" << endl;
 }
 
-// Выбор контакта по индексу
+// Р’С‹Р±РѕСЂ РєРѕРЅС‚Р°РєС‚Р° РїРѕ РёРЅРґРµРєСЃСѓ
 int PhoneBookApp::selectContact(const vector<PhoneBookEntry>& contacts) {
-    int index = PhoneBookUI::getNumericInput("Введите номер контакта: ");
+    int index = PhoneBookUI::getNumericInput("Р’РІРµРґРёС‚Рµ РЅРѕРјРµСЂ РєРѕРЅС‚Р°РєС‚Р°: ");
     
     if (index < 0 || index >= static_cast<int>(contacts.size())) {
-        cout << "Неверный номер контакта." << endl;
+        cout << "РќРµРІРµСЂРЅС‹Р№ РЅРѕРјРµСЂ РєРѕРЅС‚Р°РєС‚Р°." << endl;
         return -1;
     }
     

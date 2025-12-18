@@ -1,4 +1,4 @@
-#include "../include/ContactValidator.h"
+п»ї#include "ContactValidator.h"
 #include <iostream>
 #include <algorithm>
 #include <locale>
@@ -6,44 +6,44 @@
 
 using namespace std;
 
-// Регулярные выражения для валидации
-const regex ContactValidator::NAME_REGEX(R"(^[a-zA-Zа-яА-ЯёЁ][a-zA-Zа-яА-ЯёЁ0-9\s\-]*[a-zA-Zа-яА-ЯёЁ0-9]$)");
+// Р РµРіСѓР»СЏСЂРЅС‹Рµ РІС‹СЂР°Р¶РµРЅРёСЏ РґР»СЏ РІР°Р»РёРґР°С†РёРё
+const regex ContactValidator::NAME_REGEX(R"(^[a-zA-ZР°-СЏРђ-РЇС‘РЃ][a-zA-ZР°-СЏРђ-РЇС‘РЃ0-9\s\-]*[a-zA-ZР°-СЏРђ-РЇС‘РЃ0-9]$)");
 const regex ContactValidator::PHONE_REGEX(R"(^(\+7|8)[\s\-]?\(?\d{3}\)?[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}$)");
 const regex ContactValidator::EMAIL_REGEX(R"(^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$)");
 const regex ContactValidator::DATE_REGEX(R"(^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$)");
 
-// Валидация имени
+// Р’Р°Р»РёРґР°С†РёСЏ РёРјРµРЅРё
 ValidationResult ContactValidator::validateName(const string& name) {
     setlocale(LC_ALL, "Russian");
 
     string cleaned = trimWhitespace(name);
 
     if (cleaned.empty()) {
-        return {false, "Имя не может быть пустым"};
+        return {false, "РРјСЏ Рё С„Р°РјРёР»РёСЏ РЅРµ РјРѕРіСѓС‚ Р±С‹С‚СЊ РїСѓСЃС‚С‹Рј"};
     }
     
     if (cleaned.length() < 2) {
-        return {false, "Имя должно содержать минимум 2 символа"};
+        return {false, "РРјСЏ Рё С„Р°РјРёР»РёСЏ РґРѕР»Р¶РЅС‹ СЃРѕРґРµСЂР¶Р°С‚СЊ РјРёРЅРёРјСѓРј 2 СЃРёРјРІРѕР»Р°"};
     }
     
-    // Проверка первого символа
+    // РџСЂРѕРІРµСЂРєР° РїРµСЂРІРѕРіРѕ СЃРёРјРІРѕР»Р°
     char firstChar = cleaned[0];
     if (isdigit(firstChar) || firstChar == '-') {
-        return {false, "Имя должно начинаться с буквы"};
+        return {false, "РРјСЏ Рё С„Р°РјРёР»РёСЏ РґРѕР»Р¶РЅС‹ РЅР°С‡РёРЅР°С‚СЊСЃСЏ СЃ Р±СѓРєРІС‹"};
     }
     
-    // Проверка последнего символа
+    // РџСЂРѕРІРµСЂРєР° РїРѕСЃР»РµРґРЅРµРіРѕ СЃРёРјРІРѕР»Р°
     char lastChar = cleaned[cleaned.length() - 1];
     if (lastChar == '-') {
-        return {false, "Имя не может заканчиваться дефисом"};
+        return {false, "РРјСЏ Рё С„Р°РјРёР»РёСЏ РЅРµ РјРѕРіСѓС‚ Р·Р°РєР°РЅС‡РёРІР°С‚СЊСЃСЏ РґРµС„РёСЃРѕРј"};
     }
     
-    // Проверка на двойные дефисы
+    // РџСЂРѕРІРµСЂРєР° РЅР° РґРІРѕР№РЅС‹Рµ РґРµС„РёСЃС‹
     if (cleaned.find("--") != string::npos) {
-        return {false, "Имя не может содержать подряд идущие дефисы"};
+        return {false, "РРјСЏ Рё С„Р°РјРёР»РёСЏ РЅРµ РјРѕРіСѓС‚ СЃРѕРґРµСЂР¶Р°С‚СЊ РїРѕРґСЂСЏРґ РёРґСѓС‰РёРµ РґРµС„РёСЃС‹"};
     }
     
-    // Проверка допустимых символов
+    // РџСЂРѕРІРµСЂРєР° РґРѕРїСѓСЃС‚РёРјС‹С… СЃРёРјРІРѕР»РѕРІ
     for (size_t i = 0; i < cleaned.length(); ++i) {
         unsigned char c = cleaned[i];
         
@@ -53,37 +53,37 @@ ValidationResult ContactValidator::validateName(const string& name) {
             isValid = true;
         }
         else if (c >= '0' && c <= '9') {
-            isValid = (i > 0); // цифры разрешены, но не на первой позиции
+            isValid = (i > 0); // С†РёС„СЂС‹ СЂР°Р·СЂРµС€РµРЅС‹, РЅРѕ РЅРµ РЅР° РїРµСЂРІРѕР№ РїРѕР·РёС†РёРё
         }
         else if (c == ' ' || c == '-') {
             isValid = true;
         }
         else if (c >= 128) {
-            isValid = true; // русские символы
+            isValid = true; // СЂСѓСЃСЃРєРёРµ СЃРёРјРІРѕР»С‹
         }
         
         if (!isValid) {
-            return {false, "Имя содержит недопустимый символ: '" + string(1, c) + "'"};
+            return {false, "РРјСЏ РёР»Рё С„Р°РјРёР»РёСЏ СЃРѕРґРµСЂР¶Р°С‚ РЅРµРґРѕРїСѓСЃС‚РёРјС‹Р№ СЃРёРјРІРѕР»: '" + string(1, c) + "'"};
         }
     }
     
     return {true, ""};
 }
 
-// Валидация номера телефона
+// Р’Р°Р»РёРґР°С†РёСЏ РЅРѕРјРµСЂР° С‚РµР»РµС„РѕРЅР°
 ValidationResult ContactValidator::validatePhone(const string& phone) {
     string cleaned = trimWhitespace(phone);
     
     if (cleaned.empty()) {
-        return {false, "Номер телефона не может быть пустым"};
+        return {false, "РќРѕРјРµСЂ С‚РµР»РµС„РѕРЅР° РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСѓСЃС‚С‹Рј"};
     }
     
-    // Проверка формата регулярным выражением
+    // РџСЂРѕРІРµСЂРєР° С„РѕСЂРјР°С‚Р° СЂРµРіСѓР»СЏСЂРЅС‹Рј РІС‹СЂР°Р¶РµРЅРёРµРј
     if (!regex_match(cleaned, PHONE_REGEX)) {
-        return {false, "Неверный формат телефона. Примеры: +79161234567, 8(912)123-45-67, 88121234567"};
+        return {false, "РќРµРІРµСЂРЅС‹Р№ С„РѕСЂРјР°С‚ С‚РµР»РµС„РѕРЅР°. РџСЂРёРјРµСЂС‹: +79161234567, 8(912)123-45-67, 88121234567"};
     }
     
-    // Извлечение только цифр для проверки длины
+    // РР·РІР»РµС‡РµРЅРёРµ С‚РѕР»СЊРєРѕ С†РёС„СЂ РґР»СЏ РїСЂРѕРІРµСЂРєРё РґР»РёРЅС‹
     string digitsOnly;
     for (char c : cleaned) {
         if (isdigit(c)) {
@@ -91,100 +91,100 @@ ValidationResult ContactValidator::validatePhone(const string& phone) {
         }
     }
     
-    // Проверка что номер содержит 11 цифр (российский формат)
+    // РџСЂРѕРІРµСЂРєР° С‡С‚Рѕ РЅРѕРјРµСЂ СЃРѕРґРµСЂР¶РёС‚ 11 С†РёС„СЂ (СЂРѕСЃСЃРёР№СЃРєРёР№ С„РѕСЂРјР°С‚)
     if (digitsOnly.length() != 11) {
-        return {false, "Номер телефона должен содержать ровно 11 цифр"};
+        return {false, "РќРѕРјРµСЂ С‚РµР»РµС„РѕРЅР° РґРѕР»Р¶РµРЅ СЃРѕРґРµСЂР¶Р°С‚СЊ СЂРѕРІРЅРѕ 11 С†РёС„СЂ"};
     }
     
     return {true, ""};
 }
 
-// Валидация email адреса
+// Р’Р°Р»РёРґР°С†РёСЏ email Р°РґСЂРµСЃР°
 ValidationResult ContactValidator::validateEmail(const string& email) {
     string cleaned = trimWhitespace(email);
     
     if (cleaned.empty()) {
-        return {false, "Email не может быть пустым"};
+        return {false, "Email РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСѓСЃС‚С‹Рј"};
     }
     
-    // Проверка наличия символа @
+    // РџСЂРѕРІРµСЂРєР° РЅР°Р»РёС‡РёСЏ СЃРёРјРІРѕР»Р° @
     size_t atPos = cleaned.find('@');
     if (atPos == string::npos) {
-        return {false, "Email должен содержать символ @"};
+        return {false, "Email РґРѕР»Р¶РµРЅ СЃРѕРґРµСЂР¶Р°С‚СЊ СЃРёРјРІРѕР» @"};
     }
     
-    // Проверка пробелов вокруг @
+    // РџСЂРѕРІРµСЂРєР° РїСЂРѕР±РµР»РѕРІ РІРѕРєСЂСѓРі @
     size_t originalAtPos = email.find('@');
     if (originalAtPos != string::npos) {
         if (originalAtPos > 0 && isspace(email[originalAtPos - 1])) {
-            return {false, "Email не может содержать пробелы перед символом @"};
+            return {false, "Email РЅРµ РјРѕР¶РµС‚ СЃРѕРґРµСЂР¶Р°С‚СЊ РїСЂРѕР±РµР»С‹ РїРµСЂРµРґ СЃРёРјРІРѕР»РѕРј @"};
         }
         if (originalAtPos < email.length() - 1 && isspace(email[originalAtPos + 1])) {
-            return {false, "Email не может содержать пробелы после символа @"};
+            return {false, "Email РЅРµ РјРѕР¶РµС‚ СЃРѕРґРµСЂР¶Р°С‚СЊ РїСЂРѕР±РµР»С‹ РїРѕСЃР»Рµ СЃРёРјРІРѕР»Р° @"};
         }
     }
     
-    // Проверка регулярным выражением
+    // РџСЂРѕРІРµСЂРєР° СЂРµРіСѓР»СЏСЂРЅС‹Рј РІС‹СЂР°Р¶РµРЅРёРµРј
     if (!regex_match(cleaned, EMAIL_REGEX)) {
         string username = cleaned.substr(0, atPos);
         string domain = cleaned.substr(atPos + 1);
         
-        // Проверка имени пользователя
+        // РџСЂРѕРІРµСЂРєР° РёРјРµРЅРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
         for (char c : username) {
             if (!isalnum(c) && c != '.' && c != '_' && c != '%' && c != '+' && c != '-') {
-                return {false, "Имя пользователя содержит недопустимый символ: " + string(1, c)};
+                return {false, "РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃРѕРґРµСЂР¶РёС‚ РЅРµРґРѕРїСѓСЃС‚РёРјС‹Р№ СЃРёРјРІРѕР»: " + string(1, c)};
             }
         }
         
-        // Проверка домена
+        // РџСЂРѕРІРµСЂРєР° РґРѕРјРµРЅР°
         if (domain.find('.') == string::npos) {
-            return {false, "Домен должен содержать точку (.)"};
+            return {false, "Р”РѕРјРµРЅ РґРѕР»Р¶РµРЅ СЃРѕРґРµСЂР¶Р°С‚СЊ С‚РѕС‡РєСѓ (.)"};
         }
         
-        // Проверка символов домена
+        // РџСЂРѕРІРµСЂРєР° СЃРёРјРІРѕР»РѕРІ РґРѕРјРµРЅР°
         for (char c : domain) {
             if (!isalnum(c) && c != '.' && c != '-') {
-                return {false, "Домен содержит недопустимый символ: " + string(1, c)};
+                return {false, "Р”РѕРјРµРЅ СЃРѕРґРµСЂР¶РёС‚ РЅРµРґРѕРїСѓСЃС‚РёРјС‹Р№ СЃРёРјРІРѕР»: " + string(1, c)};
             }
         }
         
-        return {false, "Неверный формат email. Пример: user@example.com"};
+        return {false, "РќРµРІРµСЂРЅС‹Р№ С„РѕСЂРјР°С‚ email. РџСЂРёРјРµСЂ: user@example.com"};
     }
     
     return {true, ""};
 }
 
-// Валидация даты
+// Р’Р°Р»РёРґР°С†РёСЏ РґР°С‚С‹
 ValidationResult ContactValidator::validateDate(const string& date) {
     string cleaned = trimWhitespace(date);
     
     if (cleaned.empty()) {
-        return {false, "Дата не может быть пустой"};
+        return {false, "Р”Р°С‚Р° РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСѓСЃС‚РѕР№"};
     }
     
-    // Проверка формата ГГГГ-ММ-ДД
+    // РџСЂРѕРІРµСЂРєР° С„РѕСЂРјР°С‚Р° Р“Р“Р“Р“-РњРњ-Р”Р”
     if (!regex_match(cleaned, DATE_REGEX)) {
-        return {false, "Формат даты должен быть ГГГГ-ММ-ДД. Пример: 1990-05-15"};
+        return {false, "Р¤РѕСЂРјР°С‚ РґР°С‚С‹ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ Р“Р“Р“Р“-РњРњ-Р”Р”. РџСЂРёРјРµСЂ: 1990-05-15"};
     }
     
-    // Парсинг даты
+    // РџР°СЂСЃРёРЅРі РґР°С‚С‹
     int year, month, day;
     if (sscanf(cleaned.c_str(), "%d-%d-%d", &year, &month, &day) != 3) {
-        return {false, "Ошибка парсинга даты"};
+        return {false, "РћС€РёР±РєР° РїР°СЂСЃРёРЅРіР° РґР°С‚С‹"};
     }
     
-    // Проверка месяца
+    // РџСЂРѕРІРµСЂРєР° РјРµСЃСЏС†Р°
     if (month < 1 || month > 12) {
-        return {false, "Месяц должен быть от 01 до 12"};
+        return {false, "РњРµСЃСЏС† РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РѕС‚ 01 РґРѕ 12"};
     }
     
-    // Проверка дней в месяце с учетом високосных годов
+    // РџСЂРѕРІРµСЂРєР° РґРЅРµР№ РІ РјРµСЃСЏС†Рµ СЃ СѓС‡РµС‚РѕРј РІРёСЃРѕРєРѕСЃРЅС‹С… РіРѕРґРѕРІ
     int maxDays = getDaysInMonth(month, year);
     if (day < 1 || day > maxDays) {
-        return {false, "День должен быть от 01 до " + to_string(maxDays) + " для данного месяца/года"};
+        return {false, "Р”РµРЅСЊ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РѕС‚ 01 РґРѕ " + to_string(maxDays) + " РґР»СЏ РґР°РЅРЅРѕРіРѕ РјРµСЃСЏС†Р°/РіРѕРґР°"};
     }
     
-    // Проверка что дата не в будущем
+    // РџСЂРѕРІРµСЂРєР° С‡С‚Рѕ РґР°С‚Р° РЅРµ РІ Р±СѓРґСѓС‰РµРј
     time_t now = time(0);
     tm* current_time = localtime(&now);
     int current_year = current_time->tm_year + 1900;
@@ -192,19 +192,19 @@ ValidationResult ContactValidator::validateDate(const string& date) {
     int current_day = current_time->tm_mday;
     
     if (year > current_year) {
-        return {false, "Дата не может быть в будущем"};
+        return {false, "Р”Р°С‚Р° РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РІ Р±СѓРґСѓС‰РµРј"};
     }
     if (year == current_year && month > current_month) {
-        return {false, "Дата не может быть в будущем"};
+        return {false, "Р”Р°С‚Р° РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РІ Р±СѓРґСѓС‰РµРј"};
     }
     if (year == current_year && month == current_month && day > current_day) {
-        return {false, "Дата не может быть в будущем"};
+        return {false, "Р”Р°С‚Р° РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РІ Р±СѓРґСѓС‰РµРј"};
     }
     
     return {true, ""};
 }
 
-// Удаление пробельных символов с начала и конца строки
+// РЈРґР°Р»РµРЅРёРµ РїСЂРѕР±РµР»СЊРЅС‹С… СЃРёРјРІРѕР»РѕРІ СЃ РЅР°С‡Р°Р»Р° Рё РєРѕРЅС†Р° СЃС‚СЂРѕРєРё
 string ContactValidator::trimWhitespace(const string& str) {
     size_t start = str.find_first_not_of(" \t\n\r");
     if (start == string::npos) return "";
@@ -213,12 +213,12 @@ string ContactValidator::trimWhitespace(const string& str) {
     return str.substr(start, end - start + 1);
 }
 
-// Проверка високосного года
+// РџСЂРѕРІРµСЂРєР° РІРёСЃРѕРєРѕСЃРЅРѕРіРѕ РіРѕРґР°
 bool ContactValidator::isLeapYear(int year) {
     return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
 }
 
-// Получение количества дней в месяце
+// РџРѕР»СѓС‡РµРЅРёРµ РєРѕР»РёС‡РµСЃС‚РІР° РґРЅРµР№ РІ РјРµСЃСЏС†Рµ
 int ContactValidator::getDaysInMonth(int month, int year) {
     switch (month) {
         case 1: case 3: case 5: case 7: case 8: case 10: case 12:

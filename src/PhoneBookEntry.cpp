@@ -1,5 +1,5 @@
-#include "../include/PhoneBookEntry.h"
-#include "../include/ContactValidator.h"
+#include "PhoneBookEntry.h"
+#include "ContactValidator.h"
 #include <iostream>
 #include <vector>
 

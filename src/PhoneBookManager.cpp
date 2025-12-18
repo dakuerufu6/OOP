@@ -1,289 +1,301 @@
-#include "../include/PhoneBookManager.h"
+#include "PhoneBookManager.h"
+
 #include <iostream>
 #include <fstream>
 #include <sstream>
 #include <algorithm>
+#include <cctype>
 
-using namespace std;
-
-PhoneBookManager::PhoneBookManager(const string& file) : dataFile(file) {
+PhoneBookManager::PhoneBookManager(const std::string& file)
+    : dataFile(file)
+{
     loadFromFile();
 }
 
-// Добавление нового контакта
-bool PhoneBookManager::addContact(const PhoneBookEntry& entry) {
+std::string PhoneBookManager::trim(const std::string& s)
+{
+    size_t b = 0;
+    while (b < s.size() && std::isspace(static_cast<unsigned char>(s[b]))) ++b;
+
+    size_t e = s.size();
+    while (e > b && std::isspace(static_cast<unsigned char>(s[e - 1]))) --e;
+
+    return s.substr(b, e - b);
+}
+
+std::string PhoneBookManager::toLower(const std::string& s)
+{
+    std::string out = s;
+    for (char& ch : out) {
+        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    return out;
+}
+
+// Р”РѕР±Р°РІР»РµРЅРёРµ РєРѕРЅС‚Р°РєС‚Р°
+bool PhoneBookManager::addContact(const PhoneBookEntry& entry)
+{
     if (!entry.isValidEntry()) {
-        cout << "Ошибка: Данные контакта неверны" << endl;
+        std::cout << "Error: invalid contact data\n";
         return false;
     }
-    
+
     if (contactExists(entry)) {
-        cout << "Ошибка: Контакт уже существует в телефонной книге" << endl;
+        std::cout << "Error: contact already exists\n";
         return false;
     }
-    
+
     contacts.push_back(entry);
-    
-    if (saveToFile()) {
-        cout << "Контакт успешно добавлен в телефонную книгу!" << endl;
-        return true;
-    } else {
-        cout << "Ошибка: Не удалось сохранить контакт в файл" << endl;
+    if (!saveToFile()) {
         contacts.pop_back();
+        std::cout << "Error: failed to save file\n";
         return false;
     }
+
+    return true;
 }
 
-// Удаление контакта по индексу
-bool PhoneBookManager::deleteContact(int index) {
-    if (index < 0 || index >= contacts.size()) {
-        cout << "Ошибка: Неверный индекс контакта" << endl;
+// РЈРґР°Р»РµРЅРёРµ РєРѕРЅС‚Р°РєС‚Р° РїРѕ РёРЅРґРµРєСЃСѓ
+bool PhoneBookManager::deleteContact(int index)
+{
+    if (index < 0 || index >= static_cast<int>(contacts.size())) {
+        std::cout << "Error: invalid index\n";
         return false;
     }
-    
-    PhoneBookEntry removed = contacts[index];
+
+    PhoneBookEntry backup = contacts[index];
     contacts.erase(contacts.begin() + index);
-    
-    if (saveToFile()) {
-        cout << "Контакт " << removed.getFirstName() << " " 
-             << removed.getLastName() << " успешно удален!" << endl;
-        return true;
-    } else {
-        cout << "Ошибка: Не удалось обновить файл телефонной книги" << endl;
-        contacts.insert(contacts.begin() + index, removed);
+
+    if (!saveToFile()) {
+        contacts.insert(contacts.begin() + index, backup);
+        std::cout << "Error: failed to save file\n";
         return false;
     }
+
+    return true;
 }
 
-// Обновление контакта
-bool PhoneBookManager::updateContact(int index, const PhoneBookEntry& entry) {
-    if (index < 0 || index >= contacts.size()) {
-        cout << "Ошибка: Неверный индекс контакта" << endl;
+// РћР±РЅРѕРІР»РµРЅРёРµ РєРѕРЅС‚Р°РєС‚Р° РїРѕ РёРЅРґРµРєСЃСѓ
+bool PhoneBookManager::updateContact(int index, const PhoneBookEntry& entry)
+{
+    if (index < 0 || index >= static_cast<int>(contacts.size())) {
+        std::cout << "Error: invalid index\n";
         return false;
     }
-    
+
     if (!entry.isValidEntry()) {
-        cout << "Ошибка: Новые данные контакта неверны" << endl;
+        std::cout << "Error: invalid contact data\n";
         return false;
     }
-    
-    PhoneBookEntry oldContact = contacts[index];
+
+    PhoneBookEntry old = contacts[index];
     contacts[index] = entry;
-    
-    if (saveToFile()) {
-        cout << "Контакт успешно обновлен!" << endl;
-        return true;
-    } else {
-        cout << "Ошибка: Не удалось сохранить изменения в телефонной книге" << endl;
-        contacts[index] = oldContact;
+
+    if (!saveToFile()) {
+        contacts[index] = old;
+        std::cout << "Error: failed to save file\n";
         return false;
     }
+
+    return true;
 }
 
-// Поиск контактов по запросу
-vector<PhoneBookEntry> PhoneBookManager::searchContacts(const string& query) const {
-    vector<PhoneBookEntry> results;
-    string searchTerm = query;
-    
-    // Приведение к нижнему регистру для регистронезависимого поиска
-    transform(searchTerm.begin(), searchTerm.end(), searchTerm.begin(), ::tolower);
-    
-    for (const auto& contact : contacts) {
-        string firstName = contact.getFirstName();
-        string lastName = contact.getLastName();
-        string email = contact.getEmailAddress();
-        
-        transform(firstName.begin(), firstName.end(), firstName.begin(), ::tolower);
-        transform(lastName.begin(), lastName.end(), lastName.begin(), ::tolower);
-        transform(email.begin(), email.end(), email.begin(), ::tolower);
-        
-        // Поиск по имени, фамилии и email
-        if (firstName.find(searchTerm) != string::npos ||
-            lastName.find(searchTerm) != string::npos ||
-            email.find(searchTerm) != string::npos) {
-            results.push_back(contact);
-        } else {
-            // Поиск по номерам телефонов
-            for (const auto& phone : contact.getPhoneNumbers()) {
-                string phoneLower = phone;
-                transform(phoneLower.begin(), phoneLower.end(), phoneLower.begin(), ::tolower);
-                if (phoneLower.find(searchTerm) != string::npos) {
-                    results.push_back(contact);
-                    break;
-                }
-            }
+// РџРѕРёСЃРє РїРѕ РІСЃРµРј РїРѕР»СЏРј (РІРєР»СЋС‡Р°СЏ С‚РµР»РµС„РѕРЅС‹)
+std::vector<PhoneBookEntry> PhoneBookManager::searchContacts(const std::string& query) const
+{
+    std::vector<PhoneBookEntry> results;
+    const std::string q = toLower(trim(query));
+
+    if (q.empty()) {
+        return contacts;
+    }
+
+    for (const auto& c : contacts) {
+        std::string all;
+
+        all += c.getFirstName() + " ";
+        all += c.getLastName() + " ";
+        all += c.getMiddleName() + " ";
+        all += c.getHomeAddress() + " ";
+        all += c.getBirthDate() + " ";
+        all += c.getEmailAddress() + " ";
+
+        const auto phones = c.getPhoneNumbers();
+        for (const auto& p : phones) {
+            all += p + " ";
+        }
+
+        if (toLower(all).find(q) != std::string::npos) {
+            results.push_back(c);
         }
     }
-    
+
     return results;
 }
 
-// Сортировка контактов по выбранному критерию
-void PhoneBookManager::sortContacts(SortCriteria criteria) {
+// РЎРѕСЂС‚РёСЂРѕРІРєР° РїРѕ РєСЂРёС‚РµСЂРёСЋ
+void PhoneBookManager::sortContacts(SortCriteria criteria)
+{
     switch (criteria) {
-        case SortCriteria::BY_FIRST_NAME:
-            sort(contacts.begin(), contacts.end(), 
-                [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
-                    return PhoneBookManager::compareStrings(
-                        a.getFirstName(), b.getFirstName());
-                });
-            break;
-            
-        case SortCriteria::BY_LAST_NAME:
-            sort(contacts.begin(), contacts.end(), 
-                [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
-                    return PhoneBookManager::compareStrings(
-                        a.getLastName(), b.getLastName());
-                });
-            break;
-            
-        case SortCriteria::BY_EMAIL:
-            sort(contacts.begin(), contacts.end(), 
-                [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
-                    return PhoneBookManager::compareStrings(
-                        a.getEmailAddress(), b.getEmailAddress());
-                });
-            break;
-            
-        case SortCriteria::BY_BIRTH_DATE:
-            sort(contacts.begin(), contacts.end(), 
-                [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
-                    return PhoneBookManager::compareStrings(
-                        a.getBirthDate(), b.getBirthDate());
-                });
-            break;
+    case SortCriteria::BY_FIRST_NAME:
+        std::sort(contacts.begin(), contacts.end(),
+            [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
+                return PhoneBookManager::compareStrings(a.getFirstName(), b.getFirstName());
+            });
+        break;
+
+    case SortCriteria::BY_LAST_NAME:
+        std::sort(contacts.begin(), contacts.end(),
+            [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
+                return PhoneBookManager::compareStrings(a.getLastName(), b.getLastName());
+            });
+        break;
+
+    case SortCriteria::BY_EMAIL:
+        std::sort(contacts.begin(), contacts.end(),
+            [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
+                return PhoneBookManager::compareStrings(a.getEmailAddress(), b.getEmailAddress());
+            });
+        break;
+
+    case SortCriteria::BY_BIRTH_DATE:
+        std::sort(contacts.begin(), contacts.end(),
+            [](const PhoneBookEntry& a, const PhoneBookEntry& b) {
+                return PhoneBookManager::compareStrings(a.getBirthDate(), b.getBirthDate());
+            });
+        break;
     }
-    
+
+    // РџРѕ СѓСЃР»РѕРІРёСЋ Сѓ РІР°СЃ РјРµРЅРµРґР¶РµСЂ СЃР°Рј СЃРѕС…СЂР°РЅСЏРµС‚ РёР·РјРµРЅРµРЅРёСЏ
     saveToFile();
 }
 
-// Сравнение строк для сортировки (регистронезависимое)
-bool PhoneBookManager::compareStrings(const string& a, const string& b) {
-    if (a.empty() && b.empty()) return false;
-    if (a.empty()) return false;
-    if (b.empty()) return true;
+// Р—Р°РіСЂСѓР·РєР° РёР· С„Р°Р№Р»Р°
+bool PhoneBookManager::loadFromFile()
+{
+    contacts.clear();
 
-    string aLower = a;
-    string bLower = b;
-    transform(aLower.begin(), aLower.end(), aLower.begin(), ::tolower);
-    transform(bLower.begin(), bLower.end(), bLower.begin(), ::tolower);
-    
-    return aLower < bLower;
-}
-
-// Загрузка контактов из файла
-bool PhoneBookManager::loadFromFile() {
-    ifstream file(dataFile);
+    std::ifstream file(dataFile);
     if (!file.is_open()) {
-        cout << "Инфо: Файл телефонной книги " << dataFile 
-             << " не найден (будет создан при первом сохранении)" << endl;
+        // Р•СЃР»Рё С„Р°Р№Р»Р° РЅРµС‚ вЂ” СЌС‚Рѕ РЅРµ РєСЂРёС‚РёС‡РЅРѕ, РїСЂРѕСЃС‚Рѕ РїСѓСЃС‚Р°СЏ РєРЅРёРіР°
         return false;
     }
-    
-    contacts.clear();
-    
-    string line;
-    while (getline(file, line)) {
+
+    std::string line;
+    while (std::getline(file, line)) {
+        line = trim(line);
         if (line.empty()) continue;
-        
-        // Парсинг строки формата: имя|фамилия|отчество|адрес|дата|email|телефоны
-        stringstream ss(line);
-        string firstName, lastName, middleName, homeAddress, birthDate, emailAddress, phonesStr;
-        
-        getline(ss, firstName, '|');
-        getline(ss, lastName, '|');
-        getline(ss, middleName, '|');
-        getline(ss, homeAddress, '|');
-        getline(ss, birthDate, '|');
-        getline(ss, emailAddress, '|');
-        getline(ss, phonesStr, '|');
-        
-        PhoneBookEntry contact(firstName, lastName, middleName, homeAddress, birthDate, emailAddress);
-        
-        // Парсинг номеров телефонов (разделенных запятыми)
-        stringstream phonesStream(phonesStr);
-        string phone;
-        while (getline(phonesStream, phone, ',')) {
+
+        // Р¤РѕСЂРјР°С‚: first|last|middle|address|birth|email|phone1, phone2,...
+        std::stringstream ss(line);
+
+        std::string firstName, lastName, middleName, address, birthDate, email, phonesStr;
+
+        std::getline(ss, firstName, '|');
+        std::getline(ss, lastName, '|');
+        std::getline(ss, middleName, '|');
+        std::getline(ss, address, '|');
+        std::getline(ss, birthDate, '|');
+        std::getline(ss, email, '|');
+        std::getline(ss, phonesStr); // РѕСЃС‚Р°С‚РѕРє СЃС‚СЂРѕРєРё
+
+        PhoneBookEntry contact(
+            trim(firstName),
+            trim(lastName),
+            trim(middleName),
+            trim(address),
+            trim(birthDate),
+            trim(email)
+        );
+
+        // С‚РµР»РµС„РѕРЅС‹ С‡РµСЂРµР· Р·Р°РїСЏС‚СѓСЋ
+        std::stringstream pss(phonesStr);
+        std::string phone;
+        while (std::getline(pss, phone, ',')) {
+            phone = trim(phone);
             if (!phone.empty()) {
+                // addPhoneNumber Сѓ РІР°СЃ РјРѕР¶РµС‚ РєРёРґР°С‚СЊ РёСЃРєР»СЋС‡РµРЅРёРµ, РїРѕСЌС‚РѕРјСѓ Р°РєРєСѓСЂР°С‚РЅРѕ
                 try {
                     contact.addPhoneNumber(phone);
-                } catch (const invalid_argument& e) {
-                    cout << "Предупреждение: Неверный номер телефона '" << phone 
-                         << "' для контакта " << firstName << " " << lastName << endl;
+                } catch (...) {
+                    // РёРіРЅРѕСЂРёСЂСѓРµРј РЅРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ С‚РµР»РµС„РѕРЅ
                 }
             }
         }
-        
+
         contacts.push_back(contact);
     }
-    
-    file.close();
-    cout << "Загружено контактов: " << contacts.size() << " из " << dataFile << endl;
+
     return true;
 }
 
-// Сохранение контактов в файл
-bool PhoneBookManager::saveToFile() const {
-    ofstream file(dataFile);
+// РЎРѕС…СЂР°РЅРµРЅРёРµ РІ С„Р°Р№Р»
+bool PhoneBookManager::saveToFile() const
+{
+    std::ofstream file(dataFile);
     if (!file.is_open()) {
-        cout << "Ошибка: Не удалось открыть файл телефонной книги " << dataFile << " для записи" << endl;
+        std::cout << "Error: cannot open file for write: " << dataFile << "\n";
         return false;
     }
-    
-    for (const auto& contact : contacts) {
-        file << contact.getFirstName() << "|"
-             << contact.getLastName() << "|"
-             << contact.getMiddleName() << "|"
-             << contact.getHomeAddress() << "|"
-             << contact.getBirthDate() << "|"
-             << contact.getEmailAddress() << "|";
-        
-        // Сохранение номеров телефонов через запятую
-        const auto& phones = contact.getPhoneNumbers();
+
+    for (const auto& c : contacts) {
+        file << c.getFirstName() << "|"
+             << c.getLastName() << "|"
+             << c.getMiddleName() << "|"
+             << c.getHomeAddress() << "|"
+             << c.getBirthDate() << "|"
+             << c.getEmailAddress() << "|";
+
+        const auto phones = c.getPhoneNumbers();
         for (size_t i = 0; i < phones.size(); ++i) {
             file << phones[i];
-            if (i < phones.size() - 1) {
-                file << ",";
-            }
+            if (i + 1 < phones.size()) file << ", ";
         }
-        
-        file << endl;
+        file << "\n";
     }
-    
-    file.close();
+
     return true;
 }
 
-vector<PhoneBookEntry> PhoneBookManager::getAllContacts() const {
+// РџРѕР»СѓС‡РёС‚СЊ РІСЃРµ РєРѕРЅС‚Р°РєС‚С‹
+std::vector<PhoneBookEntry> PhoneBookManager::getAllContacts() const
+{
     return contacts;
 }
 
-int PhoneBookManager::getContactCount() const {
-    return contacts.size();
+int PhoneBookManager::getContactCount() const
+{
+    return static_cast<int>(contacts.size());
 }
 
-void PhoneBookManager::displayAll() const {
-    cout << "=== Контакты телефонной книги (" << contacts.size() << ") ===" << endl;
-    for (size_t i = 0; i < contacts.size(); ++i) {
-        cout << "[" << i << "] ";
-        contacts[i].displayContact();
+void PhoneBookManager::displayAll() const
+{
+    for (const auto& c : contacts) {
+        c.displayContact();
     }
 }
 
-// Проверка существования контакта
-bool PhoneBookManager::contactExists(const PhoneBookEntry& entry) const {
+bool PhoneBookManager::contactExists(const PhoneBookEntry& entry) const
+{
     return findContactIndex(entry) != -1;
 }
 
-// Поиск индекса контакта
-int PhoneBookManager::findContactIndex(const PhoneBookEntry& entry) const {
+int PhoneBookManager::findContactIndex(const PhoneBookEntry& entry) const
+{
     for (size_t i = 0; i < contacts.size(); ++i) {
-        const PhoneBookEntry& existing = contacts[i];
-        if (existing.getFirstName() == entry.getFirstName() &&
-            existing.getLastName() == entry.getLastName() &&
-            existing.getEmailAddress() == entry.getEmailAddress()) {
-            return i;
+        const auto& ex = contacts[i];
+
+        // РљСЂРёС‚РµСЂРёР№ РґСѓР±Р»РёРєР°С‚Р° РєР°Рє РІ РІР°С€РµРј СЃС‚Р°СЂРѕРј РєРѕРґРµ: first + last + email
+        if (ex.getFirstName() == entry.getFirstName() &&
+            ex.getLastName() == entry.getLastName() &&
+            ex.getEmailAddress() == entry.getEmailAddress()) {
+            return static_cast<int>(i);
         }
     }
     return -1;
+}
+
+bool PhoneBookManager::compareStrings(const std::string& a, const std::string& b)
+{
+    return toLower(a) < toLower(b);
 }
