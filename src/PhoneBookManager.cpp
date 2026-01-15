@@ -1,5 +1,12 @@
-#include "PhoneBookManager.h"
+﻿#include "PhoneBookManager.h"
 
+#include <QString>
+#include <QDate>
+#include <QVariant>
+#include <QSqlDatabase>
+#include <QSqlQuery>
+#include <QSqlError>
+#include <QSqlRecord>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -32,6 +39,187 @@ std::string PhoneBookManager::toLower(const std::string& s)
     return out;
 }
 
+StorageBackend PhoneBookManager::backend() const
+{
+    return m_backend;
+}
+
+std::string PhoneBookManager::lastError() const
+{
+    return m_lastError;
+}
+
+bool PhoneBookManager::configureDb(const std::string& host, int port,
+                                   const std::string& dbName_,
+                                   const std::string& user,
+                                   const std::string& pass)
+{
+    dbHost = host;
+    dbPort = port;
+    dbName = dbName_;
+    dbUser = user;
+    dbPass = pass;
+    return true;
+}
+
+bool PhoneBookManager::setBackend(StorageBackend b)
+{
+    if (b == m_backend)
+        return true;
+
+    // пробуем переключиться, при неудаче откатываемся
+    StorageBackend prev = m_backend;
+
+    if (b == StorageBackend::File) {
+        m_backend = StorageBackend::File;
+        dbIds.clear();
+        if (!loadFromFile()) {
+            // файл может отсутствовать — это не критично, просто пустая книга
+            return true;
+        }
+        return true;
+    }
+
+    // b == Postgres
+    m_backend = StorageBackend::Postgres;
+    if (!loadFromDb()) {
+        m_backend = prev;
+        return false;
+    }
+    return true;
+}
+
+static const char* kConnName = "phonebook_connection";
+
+bool PhoneBookManager::dbEnsureConnected() const
+{
+    m_lastError.clear();
+
+    QSqlDatabase db;
+    if (QSqlDatabase::contains(kConnName)) {
+        db = QSqlDatabase::database(kConnName);
+    } else {
+        db = QSqlDatabase::addDatabase("QPSQL", kConnName);
+    }
+
+    db.setHostName(QString::fromStdString(dbHost));
+    db.setPort(dbPort);
+    db.setDatabaseName(QString::fromStdString(dbName));
+    db.setUserName(QString::fromStdString(dbUser));
+    db.setPassword(QString::fromStdString(dbPass));
+
+    if (!db.open()) {
+        m_lastError = ("DB open failed: " + db.lastError().text()).toStdString();
+        return false;
+    }
+    return true;
+}
+
+bool PhoneBookManager::dbEnsureSchema() const
+{
+    m_lastError.clear();
+    QSqlDatabase db = QSqlDatabase::database(kConnName);
+    QSqlQuery q(db);
+
+    if (!q.exec(
+        "CREATE TABLE IF NOT EXISTS contacts ("
+        "  id SERIAL PRIMARY KEY,"
+        "  first_name TEXT NOT NULL,"
+        "  last_name  TEXT NOT NULL,"
+        "  middle_name TEXT,"
+        "  address TEXT,"
+        "  birth_date DATE,"
+        "  email TEXT NOT NULL UNIQUE"
+        ");"
+    )) {
+        m_lastError = ("Schema contacts failed: " + q.lastError().text()).toStdString();
+        return false;
+    }
+
+    if (!q.exec(
+        "CREATE TABLE IF NOT EXISTS phones ("
+        "  id SERIAL PRIMARY KEY,"
+        "  contact_id INT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,"
+        "  phone TEXT NOT NULL"
+        ");"
+    )) {
+        m_lastError = ("Schema phones failed: " + q.lastError().text()).toStdString();
+        return false;
+    }
+
+    return true;
+}
+
+bool PhoneBookManager::loadFromDb()
+{
+    contacts.clear();
+    dbIds.clear();
+
+    if (!dbEnsureConnected())
+        return false;
+    if (!dbEnsureSchema())
+        return false;
+
+    QSqlDatabase db = QSqlDatabase::database(kConnName);
+
+    QSqlQuery q(db);
+    if (!q.exec("SELECT id, first_name, last_name, middle_name, address, birth_date, email "
+                "FROM contacts ORDER BY id")) {
+        m_lastError = ("SELECT contacts failed: " + q.lastError().text()).toStdString();
+        return false;
+    }
+
+    while (q.next()) {
+        int id = q.value(0).toInt();
+        QString first = q.value(1).toString();
+        QString last  = q.value(2).toString();
+        QString middle= q.value(3).toString();
+        QString addr  = q.value(4).toString();
+
+        QString birthStr;
+        if (!q.value(5).isNull()) {
+            QDate d = q.value(5).toDate();
+            birthStr = d.isValid() ? d.toString("yyyy-MM-dd") : "";
+        }
+
+        QString email = q.value(6).toString();
+
+        PhoneBookEntry entry(
+            first.toUtf8().constData(),
+            last.toUtf8().constData(),
+            middle.toUtf8().constData(),
+            addr.toUtf8().constData(),
+            birthStr.toUtf8().constData(),
+            email.toUtf8().constData()
+        );
+
+        // телефоны
+        QSqlQuery qp(db);
+        qp.prepare("SELECT phone FROM phones WHERE contact_id = :id ORDER BY id");
+        qp.bindValue(":id", id);
+
+        if (!qp.exec()) {
+            m_lastError = ("SELECT phones failed: " + qp.lastError().text()).toStdString();
+            return false;
+        }
+
+        while (qp.next()) {
+            QString phone = qp.value(0).toString();
+            try {
+                entry.addPhoneNumber(phone.toUtf8().constData());
+            } catch (...) {
+                // если в БД внезапно мусор — просто пропустим
+            }
+        }
+
+        contacts.push_back(entry);
+        dbIds.push_back(id);
+    }
+
+    return true;
+}
+
+
 // Добавление контакта
 bool PhoneBookManager::addContact(const PhoneBookEntry& entry)
 {
@@ -45,15 +233,85 @@ bool PhoneBookManager::addContact(const PhoneBookEntry& entry)
         return false;
     }
 
-    contacts.push_back(entry);
-    if (!saveToFile()) {
-        contacts.pop_back();
-        std::cout << "Error: failed to save file\n";
+    if (m_backend == StorageBackend::File) {
+        contacts.push_back(entry);
+        if (!saveToFile()) {
+            contacts.pop_back();
+            std::cout << "Error: failed to save file\n";
+            return false;
+        }
+        return true;
+    }
+
+    return addContactDb(entry);
+}
+
+bool PhoneBookManager::addContactDb(const PhoneBookEntry& entry)
+{
+    if (!dbEnsureConnected() || !dbEnsureSchema())
+        return false;
+
+    QSqlDatabase db = QSqlDatabase::database(kConnName);
+    if (!db.transaction()) {
+        m_lastError = ("DB transaction failed: " + db.lastError().text()).toStdString();
         return false;
     }
 
+    QSqlQuery q(db);
+    q.prepare("INSERT INTO contacts(first_name, last_name, middle_name, address, birth_date, email) "
+              "VALUES(:fn,:ln,:mn,:addr,:bd,:em) RETURNING id");
+
+    q.bindValue(":fn", QString::fromStdString(entry.getFirstName()));
+    q.bindValue(":ln", QString::fromStdString(entry.getLastName()));
+    q.bindValue(":mn", QString::fromStdString(entry.getMiddleName()));
+    q.bindValue(":addr", QString::fromStdString(entry.getHomeAddress()));
+
+    // birth_date: пусто => NULL
+    QString bd = QString::fromStdString(entry.getBirthDate()).trimmed();
+    if (bd.isEmpty()) {
+        q.bindValue(":bd", QVariant(QVariant::Date));
+    } else {
+        QDate d = QDate::fromString(bd, "yyyy-MM-dd");
+        if (!d.isValid()) d = QDate(); // на всякий
+        q.bindValue(":bd", d);
+    }
+
+    q.bindValue(":em", QString::fromStdString(entry.getEmailAddress()));
+
+    if (!q.exec() || !q.next()) {
+        m_lastError = ("INSERT contacts failed: " + q.lastError().text()).toStdString();
+        db.rollback();
+        return false;
+    }
+
+    int contactId = q.value(0).toInt();
+
+    // phones
+    QSqlQuery qp(db);
+    qp.prepare("INSERT INTO phones(contact_id, phone) VALUES(:id,:ph)");
+
+    for (const auto& ph : entry.getPhoneNumbers()) {
+        qp.bindValue(":id", contactId);
+        qp.bindValue(":ph", QString::fromStdString(ph));
+        if (!qp.exec()) {
+            m_lastError = ("INSERT phones failed: " + qp.lastError().text()).toStdString();
+            db.rollback();
+            return false;
+        }
+    }
+
+    if (!db.commit()) {
+        m_lastError = ("DB commit failed: " + db.lastError().text()).toStdString();
+        db.rollback();
+        return false;
+    }
+
+    // обновляем память
+    contacts.push_back(entry);
+    dbIds.push_back(contactId);
     return true;
 }
+
 
 // Удаление контакта по индексу
 bool PhoneBookManager::deleteContact(int index)
@@ -63,17 +321,48 @@ bool PhoneBookManager::deleteContact(int index)
         return false;
     }
 
-    PhoneBookEntry backup = contacts[index];
-    contacts.erase(contacts.begin() + index);
+    if (m_backend == StorageBackend::File) {
+        PhoneBookEntry backup = contacts[index];
+        contacts.erase(contacts.begin() + index);
 
-    if (!saveToFile()) {
-        contacts.insert(contacts.begin() + index, backup);
-        std::cout << "Error: failed to save file\n";
+        if (!saveToFile()) {
+            contacts.insert(contacts.begin() + index, backup);
+            std::cout << "Error: failed to save file\n";
+            return false;
+        }
+        return true;
+    }
+
+    return deleteContactDb(index);
+}
+
+bool PhoneBookManager::deleteContactDb(int index)
+{
+    if (index < 0 || index >= (int)dbIds.size()) {
+        m_lastError = "DB id mapping is missing for this row";
         return false;
     }
 
+    if (!dbEnsureConnected() || !dbEnsureSchema())
+        return false;
+
+    int id = dbIds[index];
+    QSqlDatabase db = QSqlDatabase::database(kConnName);
+
+    QSqlQuery q(db);
+    q.prepare("DELETE FROM contacts WHERE id=:id");
+    q.bindValue(":id", id);
+
+    if (!q.exec()) {
+        m_lastError = ("DELETE contacts failed: " + q.lastError().text()).toStdString();
+        return false;
+    }
+
+    contacts.erase(contacts.begin() + index);
+    dbIds.erase(dbIds.begin() + index);
     return true;
 }
+
 
 // Обновление контакта по индексу
 bool PhoneBookManager::updateContact(int index, const PhoneBookEntry& entry)
@@ -88,17 +377,97 @@ bool PhoneBookManager::updateContact(int index, const PhoneBookEntry& entry)
         return false;
     }
 
-    PhoneBookEntry old = contacts[index];
-    contacts[index] = entry;
+    if (m_backend == StorageBackend::File) {
+        PhoneBookEntry old = contacts[index];
+        contacts[index] = entry;
 
-    if (!saveToFile()) {
-        contacts[index] = old;
-        std::cout << "Error: failed to save file\n";
+        if (!saveToFile()) {
+            contacts[index] = old;
+            std::cout << "Error: failed to save file\n";
+            return false;
+        }
+        return true;
+    }
+
+    return updateContactDb(index, entry);
+}
+
+bool PhoneBookManager::updateContactDb(int index, const PhoneBookEntry& entry)
+{
+    if (index < 0 || index >= (int)dbIds.size()) {
+        m_lastError = "DB id mapping is missing for this row";
         return false;
     }
 
+    if (!dbEnsureConnected() || !dbEnsureSchema())
+        return false;
+
+    int id = dbIds[index];
+
+    QSqlDatabase db = QSqlDatabase::database(kConnName);
+    if (!db.transaction()) {
+        m_lastError = ("DB transaction failed: " + db.lastError().text()).toStdString();
+        return false;
+    }
+
+    QSqlQuery q(db);
+    q.prepare("UPDATE contacts SET first_name=:fn, last_name=:ln, middle_name=:mn, "
+              "address=:addr, birth_date=:bd, email=:em WHERE id=:id");
+
+    q.bindValue(":fn", QString::fromStdString(entry.getFirstName()));
+    q.bindValue(":ln", QString::fromStdString(entry.getLastName()));
+    q.bindValue(":mn", QString::fromStdString(entry.getMiddleName()));
+    q.bindValue(":addr", QString::fromStdString(entry.getHomeAddress()));
+
+    QString bd = QString::fromStdString(entry.getBirthDate()).trimmed();
+    if (bd.isEmpty()) {
+        q.bindValue(":bd", QVariant(QVariant::Date));
+    } else {
+        QDate d = QDate::fromString(bd, "yyyy-MM-dd");
+        q.bindValue(":bd", d);
+    }
+
+    q.bindValue(":em", QString::fromStdString(entry.getEmailAddress()));
+    q.bindValue(":id", id);
+
+    if (!q.exec()) {
+        m_lastError = ("UPDATE contacts failed: " + q.lastError().text()).toStdString();
+        db.rollback();
+        return false;
+    }
+
+    // перезаписываем телефоны
+    QSqlQuery qd(db);
+    qd.prepare("DELETE FROM phones WHERE contact_id=:id");
+    qd.bindValue(":id", id);
+    if (!qd.exec()) {
+        m_lastError = ("DELETE phones failed: " + qd.lastError().text()).toStdString();
+        db.rollback();
+        return false;
+    }
+
+    QSqlQuery qi(db);
+    qi.prepare("INSERT INTO phones(contact_id, phone) VALUES(:id,:ph)");
+    for (const auto& ph : entry.getPhoneNumbers()) {
+        qi.bindValue(":id", id);
+        qi.bindValue(":ph", QString::fromStdString(ph));
+        if (!qi.exec()) {
+            m_lastError = ("INSERT phones failed: " + qi.lastError().text()).toStdString();
+            db.rollback();
+            return false;
+        }
+    }
+
+    if (!db.commit()) {
+        m_lastError = ("DB commit failed: " + db.lastError().text()).toStdString();
+        db.rollback();
+        return false;
+    }
+
+    contacts[index] = entry;
     return true;
 }
+
 
 // Поиск по всем полям (включая телефоны)
 std::vector<PhoneBookEntry> PhoneBookManager::searchContacts(const std::string& query) const
@@ -167,7 +536,9 @@ void PhoneBookManager::sortContacts(SortCriteria criteria)
     }
 
     // По условию у вас менеджер сам сохраняет изменения
-    saveToFile();
+    if (m_backend == StorageBackend::File) {
+        saveToFile();
+    }
 }
 
 // Загрузка из файла

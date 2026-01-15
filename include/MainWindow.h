@@ -1,4 +1,4 @@
-#ifndef MAINWINDOW_H
+﻿#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
 #include <QMainWindow>
@@ -31,6 +31,9 @@ private slots:
     void onDelete();
     void onSearchTextChanged(const QString& text);
     void onSortRequested();
+    void onStorageChanged(int idx);
+    void onDbSettings();
+
 
 private:
     void buildUi();
@@ -53,6 +56,10 @@ private:
     QComboBox* sortColumnCombo = nullptr;
     QComboBox* sortOrderCombo = nullptr;
     QPushButton* sortBtn = nullptr;
+
+    QComboBox* storageCombo = nullptr;
+    QPushButton* dbSettingsBtn = nullptr;
+
 };
 
 #endif

@@ -1,11 +1,11 @@
-cmake_minimum_required(VERSION 3.16)
+﻿cmake_minimum_required(VERSION 3.16)
 project(PhoneBookQT LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 5.14
-find_package(Qt5 5.14 REQUIRED COMPONENTS Widgets)
+find_package(Qt5 5.14 REQUIRED COMPONENTS Widgets Sql)
 
 # Автогенерация для Qt (MOC/Ui/Rcc)
 set(CMAKE_AUTOMOC ON)
@@ -50,6 +50,7 @@ target_include_directories(PhoneBookQT PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inclu
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt5::Widgets
+    Qt5::Sql
 )
 
 # Чтобы "data/phonebook.txt" работал при запуске из build/

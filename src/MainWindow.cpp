@@ -1,4 +1,4 @@
-#include "../include/MainWindow.h"
+﻿#include "../include/MainWindow.h"
 #include "../include/ContactDialog.h"
 
 #include <QWidget>
@@ -6,6 +6,8 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QInputDialog>
+
 
 AllColumnsFilterProxyModel::AllColumnsFilterProxyModel(QObject* parent)
     : QSortFilterProxyModel(parent)
@@ -44,11 +46,21 @@ void MainWindow::buildUi()
 
     QVBoxLayout* root = new QVBoxLayout(central);
 
-    // Верхняя панель: поиск
+    // Верхняя панель: поиск + хранилище
     QHBoxLayout* top = new QHBoxLayout();
+
     searchEdit = new QLineEdit();
     searchEdit->setPlaceholderText("Поиск по всему содержимому...");
-    top->addWidget(searchEdit);
+    top->addWidget(searchEdit, 1);
+
+    storageCombo = new QComboBox();
+    storageCombo->addItem("Файл (data/phonebook.txt)", (int)StorageBackend::File);
+    storageCombo->addItem("PostgreSQL", (int)StorageBackend::Postgres);
+    top->addWidget(storageCombo);
+
+    dbSettingsBtn = new QPushButton("Настройки БД...");
+    top->addWidget(dbSettingsBtn);
+
     root->addLayout(top);
 
     // Таблица
@@ -119,6 +131,10 @@ void MainWindow::buildUi()
     connect(delBtn, &QPushButton::clicked, this, &MainWindow::onDelete);
     connect(searchEdit, &QLineEdit::textChanged, this, &MainWindow::onSearchTextChanged);
     connect(sortBtn, &QPushButton::clicked, this, &MainWindow::onSortRequested);
+    connect(storageCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &MainWindow::onStorageChanged);
+    connect(dbSettingsBtn, &QPushButton::clicked, this, &MainWindow::onDbSettings);
+
 }
 
 void MainWindow::loadFromManagerToModel()
@@ -231,4 +247,49 @@ void MainWindow::onDelete()
     }
 
     loadFromManagerToModel();
+}
+
+void MainWindow::onStorageChanged(int)
+{
+    StorageBackend b = (StorageBackend)storageCombo->currentData().toInt();
+
+    if (!manager.setBackend(b)) {
+        QMessageBox::warning(this, "Ошибка подключения/загрузки",
+                             QString::fromStdString(manager.lastError()));
+        // откатим выбор в GUI обратно к текущему backend менеджера
+        int want = (int)manager.backend();
+        int idx = storageCombo->findData(want);
+        if (idx >= 0) {
+            QSignalBlocker block(storageCombo);
+            storageCombo->setCurrentIndex(idx);
+        }
+        return;
+    }
+
+    loadFromManagerToModel();
+}
+
+void MainWindow::onDbSettings()
+{
+    bool ok = false;
+
+    QString host = QInputDialog::getText(this, "Настройки БД", "Host:", QLineEdit::Normal, "localhost", &ok);
+    if (!ok) return;
+
+    int port = QInputDialog::getInt(this, "Настройки БД", "Port:", 5432, 1, 65535, 1, &ok);
+    if (!ok) return;
+
+    QString dbName = QInputDialog::getText(this, "Настройки БД", "Database:", QLineEdit::Normal, "phonebook", &ok);
+    if (!ok) return;
+
+    QString user = QInputDialog::getText(this, "Настройки БД", "User:", QLineEdit::Normal, "postgres", &ok);
+    if (!ok) return;
+
+    QString pass = QInputDialog::getText(this, "Настройки БД", "Password:", QLineEdit::Password, "", &ok);
+    if (!ok) return;
+
+    manager.configureDb(host.toStdString(), port, dbName.toStdString(), user.toStdString(), pass.toStdString());
+
+    QMessageBox::information(this, "Готово", "Настройки БД сохранены в рамках текущего запуска приложения.\n"
+                                            "Переключись на PostgreSQL, чтобы проверить подключение.");
 }
